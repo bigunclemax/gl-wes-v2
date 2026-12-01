@@ -121,6 +121,27 @@ wes_reset( void )
 #define INDEX_START  (char *)vt_ibuffer
 #endif
 
+static GLboolean
+wes_immed_arrays_changed( void )
+{
+	static GLuint last[9];
+	static GLboolean have;
+	GLuint cur[9] = {
+		vt_possize,
+		vt_coordsize[0], vt_coordsize[1], vt_coordsize[2], vt_coordsize[3],
+		vt_normalsize, vt_fogcoordsize, vt_color0size, vt_color1size
+	};
+
+	if( !arraysValid || !have || memcmp( cur, last, sizeof( cur )) != 0 )
+	{
+		memcpy( last, cur, sizeof( cur ));
+		have = GL_TRUE;
+		return GL_TRUE;
+	}
+
+	return GL_FALSE;
+}
+
 GLvoid
 wes_vertbuffer_flush( void )
 {
@@ -140,7 +161,8 @@ wes_vertbuffer_flush( void )
 	wes_gl->glBindBuffer( GL_ARRAY_BUFFER, 0 );
 #endif
 
-	if( !arraysValid )
+	// revalidate pointers when the immediate-mode vertex layout changes
+	if( wes_immed_arrays_changed( ))
 	{
 		wes_gl->glEnableVertexAttribArray( WES_APOS );
 		wes_gl->glVertexAttribPointer( WES_APOS, vt_possize, GL_FLOAT, GL_FALSE, sizeof( vertex_t ), (void *)VERTEX_START );
